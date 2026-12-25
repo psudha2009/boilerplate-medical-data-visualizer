@@ -3,58 +3,97 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 import numpy as np
 
-# 1
-df = None
+# 1. Import data
+df = pd.read_csv("medical_examination.csv")
 
-# 2
-df['overweight'] = None
+# 2. Add overweight column
+df["overweight"] = (
+    df["weight"] / ((df["height"] / 100) ** 2) > 25
+).astype(int)
 
-# 3
+# 3. Normalize cholesterol and glucose
+df["cholesterol"] = (df["cholesterol"] > 1).astype(int)
+df["gluc"] = (df["gluc"] > 1).astype(int)
 
 
-# 4
+# 4. Draw Categorical Plot
 def draw_cat_plot():
-    # 5
-    df_cat = None
 
+    # 5. Create dataframe for categorical plot
+    df_cat = pd.melt(
+        df,
+        id_vars=["cardio"],
+        value_vars=[
+            "cholesterol",
+            "gluc",
+            "smoke",
+            "alco",
+            "active",
+            "overweight"
+        ]
+    )
 
-    # 6
-    df_cat = None
-    
+    # 6. Group and reformat data
+    df_cat = (
+        df_cat.groupby(
+            ["cardio", "variable", "value"]
+        )
+        .size()
+        .reset_index(name="total")
+    )
 
-    # 7
+    # 7. Create categorical plot
+    catplot = sns.catplot(
+        data=df_cat,
+        x="variable",
+        y="total",
+        hue="value",
+        col="cardio",
+        kind="bar"
+    )
 
+    # 8. Get figure
+    fig = catplot.fig
 
-
-    # 8
-    fig = None
-
-
-    # 9
-    fig.savefig('catplot.png')
+    # 9. Do not modify these lines
+    fig.savefig("catplot.png")
     return fig
 
 
-# 10
+# 10. Draw Heat Map
 def draw_heat_map():
-    # 11
-    df_heat = None
 
-    # 12
-    corr = None
+    # 11. Clean data
+    df_heat = df[
+        (df["ap_lo"] <= df["ap_hi"]) &
+        (df["height"] >= df["height"].quantile(0.025)) &
+        (df["height"] <= df["height"].quantile(0.975)) &
+        (df["weight"] >= df["weight"].quantile(0.025)) &
+        (df["weight"] <= df["weight"].quantile(0.975))
+    ].copy()
 
-    # 13
-    mask = None
+    # 12. Calculate correlation matrix
+    corr = df_heat.corr()
 
+    # 13. Generate upper triangle mask
+    mask = np.triu(np.ones_like(corr, dtype=bool))
 
+    # 14. Set up matplotlib figure
+    fig, ax = plt.subplots(figsize=(12, 10))
 
-    # 14
-    fig, ax = None
+    # 15. Plot correlation matrix
+    sns.heatmap(
+        corr,
+        mask=mask,
+        annot=True,
+        fmt=".1f",
+        square=True,
+        linewidths=0.5,
+        center=0,
+        cbar_kws={"shrink": 0.5},
+        ax=ax
+    )
 
-    # 15
-
-
-
-    # 16
-    fig.savefig('heatmap.png')
+    # 16. Do not modify these lines
+    fig.savefig("heatmap.png")
     return fig
